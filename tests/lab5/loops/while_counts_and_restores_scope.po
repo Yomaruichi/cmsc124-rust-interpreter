@@ -1,0 +1,12 @@
+// A block gets fresh locals each iteration while assignment updates the outer count.
+itakda count = 0;
+itakda label = "outer";
+habang (count < 3) {
+    itakda label = "inner";
+    ipakita count; // expect: 0
+    // expect: 1
+    // expect: 2
+    count = count + 1;
+}
+ipakita count; // expect: 3
+ipakita label; // expect: outer

@@ -1,0 +1,5 @@
+// Conditions reuse the existing falsey values and truthy strings.
+kung (0) ipakita "wrong"; kundi ipakita "zero"; // expect: zero
+kung (wala) ipakita "wrong"; kundi ipakita "nil"; // expect: nil
+kung ("") ipakita "wrong"; kundi ipakita "empty"; // expect: empty
+kung ("hello") ipakita "string"; // expect: string

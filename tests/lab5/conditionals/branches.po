@@ -1,0 +1,5 @@
+// Only the selected branch runs, so the division by zero is skipped.
+kung (totoo) ipakita "then"; kundi ipakita 1 / 0; // expect: then
+kung (mali) ipakita 1 / 0; kundi ipakita "else"; // expect: else
+kung (mali) ipakita 1 / 0;
+ipakita "after"; // expect: after

@@ -1,0 +1,2 @@
+// A malformed header is rejected before any program output.
+kung totoo ipakita "never"; // expect error: Expect '(' after 'kung'.

@@ -1,0 +1,2 @@
+// The closing parenthesis is required before the body.
+habang (mali ipakita "never"; // expect error: Expect ')' after condition.

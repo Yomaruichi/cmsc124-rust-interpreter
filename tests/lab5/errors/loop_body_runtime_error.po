@@ -1,0 +1,2 @@
+// Errors in a loop block propagate without running later statements.
+habang (totoo) { ipakita missing; } // expect runtime error: Undefined variable 'missing'.

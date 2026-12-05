@@ -1,0 +1,5 @@
+// A single-statement loop can contain a conditional and update its condition.
+itakda count = 0;
+habang (count < 2)
+    kung (count == 0) { ipakita "first"; count = 1; } // expect: first
+    kundi { ipakita "second"; count = 2; } // expect: second

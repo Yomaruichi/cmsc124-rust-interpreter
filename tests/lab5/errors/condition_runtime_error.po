@@ -1,0 +1,2 @@
+// A failed condition stops execution with a language runtime error.
+kung (1 / 0) ipakita "never"; // expect runtime error: Division by zero.
