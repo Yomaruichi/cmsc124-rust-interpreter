@@ -1,5 +1,7 @@
 mod coercion;
 use std::rc::Rc;
+
+use std::ops::ControlFlow;
 use crate::callable::UserFunction;
 use crate::environment::Environment;
 use crate::ast::{Expr, Program, Stmt};
@@ -30,12 +32,20 @@ pub fn report_runtime_error(err: &RuntimeError) {
 
 // File execution prints explicit output. REPL and --eval also echo expressions.
 pub fn interpret(program: &Program, environment: &mut Environment, echo: bool) -> Result<(), RuntimeError> {
-    execute_statements(&program.statements, environment, echo)
+    execute_statements(&program.statements, environment, echo).map(|_| ())
 }
 
-pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environment, echo: bool) -> Result<(), RuntimeError> {
+pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environment, echo: bool) -> Result<ControlFlow<Value>, RuntimeError> {
     for statement in statements {
         match statement {
+            Stmt::Return(expr) => {
+                let value = match expr {
+                    Some(expr) => evaluate(expr, environment)?,
+                    None => Value::Nil,
+                };
+
+                return Ok(ControlFlow::Break(value));
+            }
             Stmt::Function { name, parameters, body } => {
                 let function = UserFunction {
                     name: name.clone(),
@@ -50,15 +60,27 @@ pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environm
                 let value = evaluate(condition, environment)?;
 
                 if is_truthy(&value) {
-                    execute_statements(std::slice::from_ref(then_branch.as_ref()), environment, false)?;
+                    let flow = execute_statements(std::slice::from_ref(then_branch.as_ref()), environment, false)?;
+
+                    if flow.is_break() {
+                        return Ok(flow);
+                    }
                 } else if let Some(branch) = else_branch {
-                    execute_statements(std::slice::from_ref(branch.as_ref()), environment, false)?;
+                    let flow = execute_statements(std::slice::from_ref(branch.as_ref()), environment, false)?;
+
+                    if flow.is_break() {
+                        return Ok(flow);
+                    }
                 }
             }
             Stmt::While { condition, body } => {
                 // Recheck after the body so assignments can end the loop.
                 while is_truthy(&evaluate(condition, environment)?) {
-                    execute_statements(std::slice::from_ref(body.as_ref()), environment, false)?;
+                    let flow = execute_statements(std::slice::from_ref(body.as_ref()), environment, false)?;
+
+                    if flow.is_break() {
+                        return Ok(flow);
+                    }
                 }
             }
             Stmt::Block(statements) => {
@@ -68,7 +90,11 @@ pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environm
                 let result = execute_statements(statements, environment, false);
                 let block = std::mem::replace(environment, Environment::new());
                 *environment = block.into_enclosing();
-                result?;
+                let flow = result?;
+
+                if flow.is_break() {
+                    return Ok(flow);
+                }
             }
             Stmt::Variable { name, initializer } => {
                 let value = match initializer {
@@ -89,7 +115,7 @@ pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environm
             }
         }
     }
-    Ok(())
+    Ok(ControlFlow::Continue(()))
 }
 
 // runtime value -> output text. Unlike Value's Display (which keeps "5.0"

@@ -1,4 +1,6 @@
 use std::fmt;
+
+use std::ops::ControlFlow;
 use crate::ast::Stmt;
 use crate::environment::Environment;
 use crate::evaluator::{execute_statements, RuntimeError};
@@ -44,9 +46,9 @@ impl Callable for UserFunction {
             environment.define(parameter, argument);
         }
 
-        execute_statements(&self.body, &mut environment, false)?;
-
-        // Explicit return statements will be added in the result-handling step.
-        Ok(Value::Nil)
+        match execute_statements(&self.body, &mut environment, false)? {
+            ControlFlow::Break(value) => Ok(value),
+            ControlFlow::Continue(()) => Ok(Value::Nil),
+        }
     }
 }

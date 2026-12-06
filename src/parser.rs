@@ -5,6 +5,7 @@ pub struct Parser {
     tokens: Vec<Token>,
     program: Program,
     current: usize,
+    in_function: bool,
     pub had_error: bool,
 }
 
@@ -12,7 +13,7 @@ pub struct ParseError;
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Parser { tokens, program: Program { statements: Vec::new() }, current: 0, had_error: false }
+        Parser { tokens, program: Program { statements: Vec::new() }, current: 0, in_function: false, had_error: false }
     }
 
     // ---- six helpers, token-level equivalents of the scanner's ----
@@ -190,6 +191,22 @@ impl Parser {
     }
 
     fn declaration(&mut self) -> Result<Stmt, ParseError> {
+        if self.match_token(&[TokenType::IBALIK]) {
+            if !self.in_function {
+                return Err(self.error("Cannot return outside a function."));
+            }
+
+            let value = if self.check(&TokenType::SEMICOLON) {
+                None
+            } else {
+                Some(self.expression()?)
+            };
+
+            self.consume(TokenType::SEMICOLON, "Expect ';' after return value.")?;
+
+            return Ok(Stmt::Return(value));
+        }
+
         if self.match_token(&[TokenType::GAWA]) {
             return self.function_declaration();
         }
@@ -267,7 +284,16 @@ impl Parser {
 
         self.consume(TokenType::RPAREN, "Expect ')' after parameters.")?;
         self.consume(TokenType::LCURLY, "Expect '{' before function body.")?;
-        let body = self.block()?;
+        let previous = self.in_function;
+
+        self.in_function = true;
+
+        // Restore parser context even when a function body is malformed.
+        let result = self.block();
+
+        self.in_function = previous;
+
+        let body = result?;
 
         Ok(Stmt::Function { name, parameters, body })
     }
@@ -306,7 +332,8 @@ impl Parser {
             }
             if self.check(&TokenType::ITAKDA) || self.check(&TokenType::IPAKITA)
                 || self.check(&TokenType::LCURLY) || self.check(&TokenType::KUNG)
-                || self.check(&TokenType::HABANG) || self.check(&TokenType::GAWA) {
+                || self.check(&TokenType::HABANG) || self.check(&TokenType::GAWA)
+                || self.check(&TokenType::IBALIK) {
                 return;
             }
             if self.advance().token_type == TokenType::SEMICOLON {

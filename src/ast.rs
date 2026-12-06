@@ -8,6 +8,7 @@ pub struct Program {
 
 #[derive(Debug, Clone)]
 pub enum Stmt {
+    Return(Option<Expr>),
     Function { name: Token, parameters: Vec<Token>, body: Vec<Stmt> },
     If { condition: Expr, then_branch: Box<Stmt>, else_branch: Option<Box<Stmt>> },
     While { condition: Expr, body: Box<Stmt> },
@@ -19,6 +20,10 @@ pub enum Stmt {
 
 pub fn print_statement(statement: &Stmt) -> String {
     match statement {
+        Stmt::Return(value) => match value {
+            Some(expr) => format!("(ibalik {})", print(expr)),
+            None => "(ibalik)".to_string(),
+        },
         Stmt::Function { name, parameters, body } => {
             let names: Vec<&str> = parameters.iter().map(|parameter| parameter.lexeme.as_str()).collect();
 
