@@ -1,0 +1,52 @@
+use std::fmt;
+use crate::ast::Stmt;
+use crate::environment::Environment;
+use crate::evaluator::{execute_statements, RuntimeError};
+use crate::token::{Token, Value};
+
+pub trait Callable: fmt::Debug {
+    fn name(&self) -> &str;
+    fn arity(&self) -> usize;
+    fn call(&self, arguments: Vec<Value>) -> Result<Value, RuntimeError>;
+}
+
+pub struct UserFunction {
+    pub name: Token,
+    pub parameters: Vec<Token>,
+    pub body: Vec<Stmt>,
+    pub closure: Environment,
+}
+
+// Avoid recursively formatting the environment containing this function.
+impl fmt::Debug for UserFunction {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("UserFunction")
+            .field("name", &self.name.lexeme)
+            .field("parameters", &self.parameters)
+            .finish()
+    }
+}
+
+impl Callable for UserFunction {
+    fn name(&self) -> &str {
+        &self.name.lexeme
+    }
+
+    fn arity(&self) -> usize {
+        self.parameters.len()
+    }
+
+    fn call(&self, arguments: Vec<Value>) -> Result<Value, RuntimeError> {
+        // Each call has fresh locals linked to the definition's scope.
+        let mut environment = Environment::enclosed(self.closure.clone());
+
+        for (parameter, argument) in self.parameters.iter().zip(arguments) {
+            environment.define(parameter, argument);
+        }
+
+        execute_statements(&self.body, &mut environment, false)?;
+
+        // Explicit return statements will be added in the result-handling step.
+        Ok(Value::Nil)
+    }
+}

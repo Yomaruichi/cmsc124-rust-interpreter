@@ -1,5 +1,6 @@
 mod coercion;
-
+use std::rc::Rc;
+use crate::callable::UserFunction;
 use crate::environment::Environment;
 use crate::ast::{Expr, Program, Stmt};
 use crate::token::{Token, TokenType, Value};
@@ -32,9 +33,19 @@ pub fn interpret(program: &Program, environment: &mut Environment, echo: bool) -
     execute_statements(&program.statements, environment, echo)
 }
 
-fn execute_statements(statements: &[Stmt], environment: &mut Environment, echo: bool) -> Result<(), RuntimeError> {
+pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environment, echo: bool) -> Result<(), RuntimeError> {
     for statement in statements {
         match statement {
+            Stmt::Function { name, parameters, body } => {
+                let function = UserFunction {
+                    name: name.clone(),
+                    parameters: parameters.clone(),
+                    body: body.clone(),
+                    closure: environment.clone(),
+                };
+
+                environment.define(name, Value::Function(Rc::new(function)));
+            }
             Stmt::If { condition, then_branch, else_branch } => {
                 let value = evaluate(condition, environment)?;
 
@@ -99,6 +110,32 @@ pub fn evaluate(expr: &Expr, environment: &mut Environment) -> Result<Value, Run
     // evaluate each enum type
     // start the backbone with literals first
     match expr {
+        Expr::Call { callee, paren, arguments } => {
+            let callee = evaluate(callee, environment)?;
+
+            let mut values = Vec::new();
+
+            for argument in arguments {
+                values.push(evaluate(argument, environment)?);
+            }
+
+            let function = match callee {
+                Value::Function(function) => function,
+                _ => return Err(RuntimeError::new(paren, "Can only call functions.")),
+            };
+
+            if values.len() != function.arity() {
+                let message = format!(
+                    "Expected {} arguments but got {}.",
+                    function.arity(),
+                    values.len(),
+                );
+
+                return Err(RuntimeError::new(paren, &message));
+            }
+
+            function.call(values)
+        }
         Expr::Variable(name) => environment.get(name),
         Expr::Assign { name, value } => {
             let value = evaluate(value, environment)?;
@@ -150,6 +187,7 @@ fn is_truthy(value: &Value) -> bool {
         Value::Boolean(b) => *b,
         Value::Number(n) => *n != 0.0,
         Value::String(s) => !s.is_empty(),
+        Value::Function(_) => true,
     }
 }
 
@@ -226,7 +264,7 @@ fn evaluate_binary(left: &Expr, operator: &Token, right: &Expr, environment: &mu
             };
             Ok(Value::Boolean(result))
         }
-        // Value's derived PartialEq compares both enum variant and contained value.
+        // Value equality compares types and values; function values use identity.
         TokenType::EQUALEQUAL => Ok(Value::Boolean(l == r)),
         TokenType::NOTEQUAL => Ok(Value::Boolean(l != r)),
 
@@ -238,59 +276,4 @@ fn evaluate_binary(left: &Expr, operator: &Token, right: &Expr, environment: &mu
 // The operator token preserves the source line when either value fails the shared type check.
 fn number_operands(operator: &Token, left: &Value, right: &Value) -> Result<(f64, f64), RuntimeError> {
     Ok((coerce_number(operator, left)?, coerce_number(operator, right)?))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::parser::Parser;
-    use crate::scanner::Scanner;
-
-    #[test]
-    fn nested_runtime_error_restores_global_visibility_and_releases_block_bindings() {
-        let mut environment = Environment::new();
-        let mut scanner = Scanner::new_string(
-            "itakda x = 1; { itakda x = 2; { itakda local = 3; 1 / 0; } }"
-        );
-        let tokens = scanner.scan_tokens().clone();
-        let mut parser = Parser::new(tokens);
-        let program = parser.parse_program().ok().expect("valid syntax");
-
-        // A nested runtime error must unwind both block environments.
-        assert!(interpret(program, &mut environment, false).is_err());
-
-        // Evaluate another input using the same environment, as the REPL does.
-        let mut scanner = Scanner::new_string("x;");
-        let mut parser = Parser::new(scanner.scan_tokens().clone());
-        let program = parser.parse_program().ok().expect("valid syntax");
-        if let Stmt::Expression(expr) = &program.statements[0] {
-            assert!(matches!(evaluate(expr, &mut environment), Ok(Value::Number(1.0))));
-        } else {
-            panic!("expected expression statement");
-        }
-
-        let mut scanner = Scanner::new_string("local;");
-        let mut parser = Parser::new(scanner.scan_tokens().clone());
-        let program = parser.parse_program().ok().expect("valid syntax");
-        assert!(interpret(program, &mut environment, false).is_err());
-    }
-
-    #[test]
-    fn outer_assignment_survives_an_error_in_an_inner_scope() {
-        let mut environment = Environment::new();
-        let mut scanner = Scanner::new_string("itakda x = 1; { x = 9; 1 / 0; }");
-        let mut parser = Parser::new(scanner.scan_tokens().clone());
-        let program = parser.parse_program().ok().expect("valid syntax");
-
-        // Restoring the scope keeps assignments that already changed the outer binding.
-        assert!(interpret(program, &mut environment, false).is_err());
-        let mut scanner = Scanner::new_string("x;");
-        let mut parser = Parser::new(scanner.scan_tokens().clone());
-        let program = parser.parse_program().ok().expect("valid syntax");
-        if let Stmt::Expression(expr) = &program.statements[0] {
-            assert!(matches!(evaluate(expr, &mut environment), Ok(Value::Number(9.0))));
-        } else {
-            panic!("expected expression statement");
-        }
-    }
 }

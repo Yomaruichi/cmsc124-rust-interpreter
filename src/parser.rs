@@ -146,7 +146,32 @@ impl Parser {
             let right = self.unary()?; // recursive, so !!x and --5 work
             return Ok(Expr::Unary { operator, right: Box::new(right) });
         }
-        self.primary()
+        self.call()
+    }
+
+    // Calls bind more tightly than unary operators and can be chained.
+    fn call(&mut self) -> Result<Expr, ParseError> {
+        let mut expr = self.primary()?;
+
+        while self.match_token(&[TokenType::LPAREN]) {
+            let mut arguments = Vec::new();
+
+            if !self.check(&TokenType::RPAREN) {
+                loop {
+                    arguments.push(self.expression()?);
+
+                    if !self.match_token(&[TokenType::COMMA]) {
+                        break;
+                    }
+                }
+            }
+
+            let paren = self.consume(TokenType::RPAREN, "Expect ')' after arguments.")?.clone();
+
+            expr = Expr::Call { callee: Box::new(expr), paren, arguments };
+        }
+
+        Ok(expr)
     }
 
     // program → statement* EOF
@@ -165,6 +190,10 @@ impl Parser {
     }
 
     fn declaration(&mut self) -> Result<Stmt, ParseError> {
+        if self.match_token(&[TokenType::GAWA]) {
+            return self.function_declaration();
+        }
+
         if self.match_token(&[TokenType::KUNG]) {
             return self.if_statement();
         }
@@ -174,15 +203,7 @@ impl Parser {
         }
 
         if self.match_token(&[TokenType::LCURLY]) {
-            let mut statements = Vec::new();
-            while !self.is_at_end() && !self.check(&TokenType::RCURLY) {
-                match self.declaration() {
-                    Ok(statement) => statements.push(statement),
-                    Err(_) => self.synchronize(true),
-                }
-            }
-            self.consume(TokenType::RCURLY, "Expect '}' after block.")?;
-            return Ok(Stmt::Block(statements));
+            return Ok(Stmt::Block(self.block()?));
         }
 
         if self.match_token(&[TokenType::ITAKDA]) {
@@ -207,14 +228,55 @@ impl Parser {
         }
     }
 
+    // The opening brace has already been consumed by the caller.
+    fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
+        let mut statements = Vec::new();
+
+        while !self.is_at_end() && !self.check(&TokenType::RCURLY) {
+            match self.declaration() {
+                Ok(statement) => statements.push(statement),
+                Err(_) => self.synchronize(true),
+            }
+        }
+
+        self.consume(TokenType::RCURLY, "Expect '}' after block.")?;
+
+        Ok(statements)
+    }
+
+    fn function_declaration(&mut self) -> Result<Stmt, ParseError> {
+        let name = self.consume(TokenType::IDENTIFIER, "Expect function name.")?.clone();
+        self.consume(TokenType::LPAREN, "Expect '(' after function name.")?;
+        let mut parameters: Vec<Token> = Vec::new();
+
+        if !self.check(&TokenType::RPAREN) {
+            loop {
+                let parameter = self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?.clone();
+
+                if parameters.iter().any(|existing| existing.lexeme == parameter.lexeme) {
+                    return Err(self.error("Duplicate parameter name."));
+                }
+
+                parameters.push(parameter);
+
+                if !self.match_token(&[TokenType::COMMA]) {
+                    break;
+                }
+            }
+        }
+
+        self.consume(TokenType::RPAREN, "Expect ')' after parameters.")?;
+        self.consume(TokenType::LCURLY, "Expect '{' before function body.")?;
+        let body = self.block()?;
+
+        Ok(Stmt::Function { name, parameters, body })
+    }
+
     // Parse the inner branch first so kundi belongs to the nearest unmatched kung.
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
         self.consume(TokenType::LPAREN, "Expect '(' after 'kung'.")?;
-
         let condition = self.expression()?;
-
         self.consume(TokenType::RPAREN, "Expect ')' after condition.")?;
-
         let then_branch = Box::new(self.declaration()?);
 
         let else_branch = if self.match_token(&[TokenType::KUNDI]) {
@@ -229,11 +291,8 @@ impl Parser {
     // The condition is stored as a tree so each iteration can evaluate it again.
     fn while_statement(&mut self) -> Result<Stmt, ParseError> {
         self.consume(TokenType::LPAREN, "Expect '(' after 'habang'.")?;
-
         let condition = self.expression()?;
-
         self.consume(TokenType::RPAREN, "Expect ')' after condition.")?;
-
         let body = Box::new(self.declaration()?);
 
         Ok(Stmt::While { condition, body })
@@ -247,7 +306,7 @@ impl Parser {
             }
             if self.check(&TokenType::ITAKDA) || self.check(&TokenType::IPAKITA)
                 || self.check(&TokenType::LCURLY) || self.check(&TokenType::KUNG)
-                || self.check(&TokenType::HABANG) {
+                || self.check(&TokenType::HABANG) || self.check(&TokenType::GAWA) {
                 return;
             }
             if self.advance().token_type == TokenType::SEMICOLON {
