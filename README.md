@@ -349,13 +349,66 @@ python3 run_tests.py tests/lab1
 ## Sample code
 
 ```
-[a short program]
+// variables and block scope
+itakda pangalan = "labas";
+{
+    itakda pangalan = "loob";
+    ipakita pangalan;
+}
+ipakita pangalan;
+
+// loop and conditional
+itakda bilang = 0;
+habang (bilang < 3) {
+    kung (bilang % 2 == 0) ipakita bilang + " ay even";
+    kundi ipakita bilang + " ay odd";
+    bilang = bilang + 1;
+}
+
+// function with a condition when to stop
+gawa gumawaNgBilang() {
+    itakda n = 0;
+    gawa susunod() {
+        n = n + 1;
+        ibalik n;
+    }
+    ibalik susunod;
+}
+itakda tala = gumawaNgBilang();
+ipakita tala();
+ipakita tala();
+
+// native functions
+itakda a = 5;
+itakda b = 10;
+itakda c = a + b * 2;
+ipakita ano(c);
+ipakita tsismis(c);
 ```
 
 Output:
 
 ```
-[its output]
+// variables and block scope
+loob
+labas
+
+// loop and conditional
+0 ay even
+1 ay odd
+2 ay even
+
+// function with a condition when to stop
+1
+2
+
+// native functions
+number
+c = 25
+Type: number
+Last write line: 33
+Expression: (+ a (* b 2.0))
+Dependencies: a, b
 ```
 
 ## Design rationale
