@@ -1,0 +1,12 @@
+// a an example of a factorial function and a summing function
+itakda i = 1;
+itakda sum = 0;
+itakda product = 1;
+habang (i <= 5) {
+    sum = sum + i;
+    product = product * i;
+    i = i + 1;
+}
+ipakita sum; // expect: 15
+ipakita product; // expect: 120
+ipakita i; // expect: 6
