@@ -1,0 +1,4 @@
+// the argument count must match the parameter count.
+gawa add(a, b) { ibalik a + b; }
+ipakita "before"; // expect: before
+add(1); // expect runtime error: Expected 2 arguments but got 1.
