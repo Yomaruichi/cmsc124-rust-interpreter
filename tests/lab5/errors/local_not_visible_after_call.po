@@ -1,0 +1,4 @@
+// A function's locals do not leak into the caller's scope.
+gawa make() { itakda secret = 1; }
+make();
+ipakita secret; // expect runtime error: Undefined variable 'secret'.
