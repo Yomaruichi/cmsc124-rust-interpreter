@@ -274,10 +274,10 @@ In the REPL, a reported error returns control to the prompt so another line can 
 
 ### Scope and bindings
 
-- Redeclaration in the same scope: [allowed or an error]
-- Uninitialized variable holds: [value]
-- Shadowing: [behavior]
-- Undefined name: [static error with exit 65, or runtime error with exit 70]
+- Redeclaration in the same scope: [allowed]
+- Uninitialized variable holds: [wala (prints as `nil`)]
+- Shadowing: [a declaration inside a block hides an outer variable of the same name until the block ends]
+- Undefined name: [or runtime error with exit 70]
 
 ### Control flow and functions
 
