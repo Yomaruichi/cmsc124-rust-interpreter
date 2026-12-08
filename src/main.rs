@@ -113,7 +113,15 @@ fn run_evaluate(path: &str, echo: bool) -> ExitCode {
         Err(_) => return ExitCode::from(65), // messages already on stderr
     };
  
-    match evaluator::interpret(program, &mut Environment::with_natives(), echo) { // this returns a value already, thats why match is used
+    let mut environment = Environment::with_natives();
+
+    let result = evaluator::interpret(program, &mut environment, echo);
+
+    drop(environment);
+
+    Environment::collect_cycles();
+
+    match result { // this returns a value already, thats why match is used
         Ok(()) => ExitCode::from(0),
         Err(e) => {
             evaluator::report_runtime_error(&e); //prints out the error itself
@@ -154,4 +162,8 @@ fn run_repl() {
             }
         }
     }
+
+    drop(environment);
+
+    Environment::collect_cycles();
 }

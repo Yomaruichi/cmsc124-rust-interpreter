@@ -22,6 +22,12 @@ pub struct NamedProvenance {
 pub trait Callable: fmt::Debug {
     fn name(&self) -> &str;
     fn arity(&self) -> usize;
+
+    // Native functions have no captured environment.
+    fn closure(&self) -> Option<&Environment> {
+        None
+    }
+
     fn call(&self, arguments: Vec<Argument>, paren: &Token) -> Result<Value, RuntimeError>;
 }
 
@@ -49,6 +55,10 @@ impl Callable for UserFunction {
 
     fn arity(&self) -> usize {
         self.parameters.len()
+    }
+
+    fn closure(&self) -> Option<&Environment> {
+        Some(&self.closure)
     }
 
     fn call(&self, arguments: Vec<Argument>, _paren: &Token) -> Result<Value, RuntimeError> {

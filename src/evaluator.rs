@@ -34,7 +34,12 @@ pub fn report_runtime_error(err: &RuntimeError) {
 
 // File execution prints explicit output. REPL and --eval also echo expressions.
 pub fn interpret(program: &Program, environment: &mut Environment, echo: bool) -> Result<(), RuntimeError> {
-    execute_statements(&program.statements, environment, echo).map(|_| ())
+    let result = execute_statements(&program.statements, environment, echo).map(|_| ());
+
+    // Errors and early exits can bypass the normal statement collection points.
+    Environment::collect_cycles();
+
+    result
 }
 
 pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environment, echo: bool) -> Result<ControlFlow<Value>, RuntimeError> {
@@ -122,7 +127,10 @@ pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environm
                 }
             }
         }
+
+        Environment::collect_cycles();
     }
+
     Ok(ControlFlow::Continue(()))
 }
 
