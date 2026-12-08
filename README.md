@@ -293,6 +293,7 @@ In the REPL, a reported error returns control to the prompt so another line can 
 | Name | Arguments | Returns | Notes |
 |---|---|---|---|
 | 'chismis()' | 1 variable | string | Debugger feature, inspects and traces variable reference chain (e.g. a -> b) |
+| 'ano(value)' | 1 value | string | Returns the type: `number`, `string`, `boolean`, `nil`, or `function`. |
 
 
 ## Errors and diagnostics
