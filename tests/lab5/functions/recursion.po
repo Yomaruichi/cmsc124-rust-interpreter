@@ -1,0 +1,8 @@
+// A function can call itself by name.
+gawa fib(n) {
+    kung (n < 2) ibalik n;
+    ibalik fib(n - 1) + fib(n - 2);
+}
+ipakita fib(0); // expect: 0
+ipakita fib(1); // expect: 1
+ipakita fib(10); // expect: 55

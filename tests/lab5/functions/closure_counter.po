@@ -1,0 +1,13 @@
+gawa makeCounter() {
+    itakda count = 0;
+    gawa next() {
+        count = count + 1;
+        ibalik count;
+    }
+    ibalik next;
+}
+itakda first = makeCounter();
+itakda second = makeCounter();
+ipakita first(); // expect: 1
+ipakita first(); // expect: 2
+ipakita second(); // expect: 1

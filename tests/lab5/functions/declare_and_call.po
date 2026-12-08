@@ -1,0 +1,8 @@
+// Arguments bind to parameters and ibalik hands back a value.
+gawa add(a, b) { ibalik a + b; }
+ipakita add(2, 3); // expect: 5
+ipakita add("po", "!"); // expect: po!
+ipakita add(add(1, 2), add(3, 4)); // expect: 10
+gawa greet() { ipakita "kumusta"; }
+greet(); // expect: kumusta
+ipakita add; // expect: <gawa add>
