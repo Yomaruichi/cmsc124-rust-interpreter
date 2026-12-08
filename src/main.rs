@@ -5,6 +5,8 @@ mod parser;
 mod evaluator;
 mod environment;
 mod callable;
+mod natives;
+mod provenance;
 use environment::Environment;
 use parser::Parser;
 use scanner::Scanner;
@@ -111,7 +113,7 @@ fn run_evaluate(path: &str, echo: bool) -> ExitCode {
         Err(_) => return ExitCode::from(65), // messages already on stderr
     };
  
-    match evaluator::interpret(program, &mut Environment::new(), echo) { // this returns a value already, thats why match is used
+    match evaluator::interpret(program, &mut Environment::with_natives(), echo) { // this returns a value already, thats why match is used
         Ok(()) => ExitCode::from(0),
         Err(e) => {
             evaluator::report_runtime_error(&e); //prints out the error itself
@@ -122,7 +124,7 @@ fn run_evaluate(path: &str, echo: bool) -> ExitCode {
 
 fn run_repl() {
     let stdin = io::stdin();
-    let mut environment = Environment::new();
+    let mut environment = Environment::with_natives();
 
     loop {
         print!("> ");

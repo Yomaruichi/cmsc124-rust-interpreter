@@ -2,7 +2,9 @@ mod coercion;
 use std::rc::Rc;
 
 use std::ops::ControlFlow;
-use crate::callable::UserFunction;
+use crate::callable::{Argument, NamedProvenance, UserFunction};
+
+use crate::provenance::{binding_name, Provenance};
 use crate::environment::Environment;
 use crate::ast::{Expr, Program, Stmt};
 use crate::token::{Token, TokenType, Value};
@@ -101,7 +103,13 @@ pub(crate) fn execute_statements(statements: &[Stmt], environment: &mut Environm
                     Some(expr) => evaluate(expr, environment)?,
                     None => Value::Nil,
                 };
-                environment.define(name, value);
+                let nil = Expr::Literal(Value::Nil);
+
+                let expr = initializer.as_ref().unwrap_or(&nil);
+
+                let provenance = Provenance::from_expression(name, expr);
+
+                environment.define_with_provenance(name, value, provenance);
             }
             Stmt::Print(expr) => {
                 let value = evaluate(expr, environment)?;
@@ -142,7 +150,25 @@ pub fn evaluate(expr: &Expr, environment: &mut Environment) -> Result<Value, Run
             let mut values = Vec::new();
 
             for argument in arguments {
-                values.push(evaluate(argument, environment)?);
+                let argument = match binding_name(argument) {
+                    Some(name) => {
+                        let binding = environment.get_binding(name)?;
+
+                        Argument {
+                            value: binding.value,
+                            binding: Some(NamedProvenance {
+                                name: name.lexeme.clone(),
+                                provenance: binding.provenance,
+                            }),
+                        }
+                    }
+                    None => Argument {
+                        value: evaluate(argument, environment)?,
+                        binding: None,
+                    },
+                };
+
+                values.push(argument);
             }
 
             let function = match callee {
@@ -160,12 +186,16 @@ pub fn evaluate(expr: &Expr, environment: &mut Environment) -> Result<Value, Run
                 return Err(RuntimeError::new(paren, &message));
             }
 
-            function.call(values)
+            function.call(values, paren)
         }
         Expr::Variable(name) => environment.get(name),
         Expr::Assign { name, value } => {
+            let provenance = Provenance::from_expression(name, value);
+
             let value = evaluate(value, environment)?;
-            environment.assign(name, value.clone())?;
+
+            environment.assign(name, value.clone(), provenance)?;
+
             Ok(value)
         }
 

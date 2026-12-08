@@ -6,10 +6,23 @@ use crate::environment::Environment;
 use crate::evaluator::{execute_statements, RuntimeError};
 use crate::token::{Token, Value};
 
+use crate::provenance::Provenance;
+
+// Keep a variable argument's origin so introspection works through native aliases.
+pub struct Argument {
+    pub value: Value,
+    pub binding: Option<NamedProvenance>,
+}
+
+pub struct NamedProvenance {
+    pub name: String,
+    pub provenance: Provenance,
+}
+
 pub trait Callable: fmt::Debug {
     fn name(&self) -> &str;
     fn arity(&self) -> usize;
-    fn call(&self, arguments: Vec<Value>) -> Result<Value, RuntimeError>;
+    fn call(&self, arguments: Vec<Argument>, paren: &Token) -> Result<Value, RuntimeError>;
 }
 
 pub struct UserFunction {
@@ -38,12 +51,12 @@ impl Callable for UserFunction {
         self.parameters.len()
     }
 
-    fn call(&self, arguments: Vec<Value>) -> Result<Value, RuntimeError> {
+    fn call(&self, arguments: Vec<Argument>, _paren: &Token) -> Result<Value, RuntimeError> {
         // Each call has fresh locals linked to the definition's scope.
         let mut environment = Environment::enclosed(self.closure.clone());
 
         for (parameter, argument) in self.parameters.iter().zip(arguments) {
-            environment.define(parameter, argument);
+            environment.define(parameter, argument.value);
         }
 
         match execute_statements(&self.body, &mut environment, false)? {
