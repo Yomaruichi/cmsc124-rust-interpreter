@@ -1,0 +1,2 @@
+// The condition of kung must be closed before the branch.
+kung (totoo ipakita "never"; // expect error: Expect ')' after condition.
