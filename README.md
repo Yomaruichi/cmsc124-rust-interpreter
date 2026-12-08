@@ -282,10 +282,10 @@ In the REPL, a reported error returns control to the prompt so another line can 
 ### Control flow and functions
 
 - Logical operators return booleans using the truthiness and short-circuit rules above.
-- Dangling else binds to: [which if]
-- Closure capture of a loop variable: [per iteration, or shared]
-- Function with no return statement produces: [value]
-- Arity mismatch: [message and exit code]
+- Dangling else binds to: [the nearest unmatched `kung]
+- Closure capture of a loop variable: [shared]
+- Function with no return statement produces: [`wala`]
+- Arity mismatch: [`[line N] Runtime error: Expected X arguments but got Y.` with exit 70]
 
 ## Native functions
 
