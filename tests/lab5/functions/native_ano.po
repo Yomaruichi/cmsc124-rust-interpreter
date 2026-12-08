@@ -1,0 +1,6 @@
+// The ano native names the runtime type of a value.
+ipakita ano(1); // expect: number
+ipakita ano("a"); // expect: string
+ipakita ano(mali); // expect: boolean
+ipakita ano(wala); // expect: nil
+ipakita ano(ano); // expect: function
