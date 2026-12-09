@@ -1,0 +1,2 @@
+// Kundi cannot appear without a matching kung.
+kundi ipakita "never"; // expect error: Expect expression.

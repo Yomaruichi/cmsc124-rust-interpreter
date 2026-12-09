@@ -1,0 +1,7 @@
+// Only the first matching branch in a kundi kung chain runs.
+itakda score = 85;
+kung (score >= 90) ipakita "A";
+kundi kung (score >= 80) ipakita "B"; // expect: B
+kundi kung (score >= 70) ipakita "C";
+kundi ipakita "F";
+ipakita "end"; // expect: end

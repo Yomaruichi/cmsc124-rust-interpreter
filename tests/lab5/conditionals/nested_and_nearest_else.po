@@ -1,0 +1,9 @@
+// Kundi binds to the inner kung; the outer alternative is not needed.
+kung (totoo)
+    kung (mali) ipakita "wrong";
+    kundi ipakita "inner"; // expect: inner
+
+// Kundi kung uses a nested conditional as the alternative branch.
+kung (mali) ipakita "wrong";
+kundi kung (totoo) { ipakita "second"; } // expect: second
+kundi ipakita "wrong";

@@ -1,0 +1,8 @@
+// Assigning to a parameter does not change the caller's variable.
+itakda x = 10;
+gawa change(x) {
+    x = x + 1;
+    ibalik x;
+}
+ipakita change(x); // expect: 11
+ipakita x; // expect: 10

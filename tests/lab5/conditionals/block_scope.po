@@ -1,0 +1,11 @@
+// A branch block can shadow a name and still assign to outer ones.
+itakda name = "outer";
+itakda total = 1;
+kung (totoo) {
+    itakda name = "inner";
+    total = total + 1;
+    ipakita name; // expect: inner
+}
+ipakita name; // expect: outer
+ipakita total; // expect: 2
+kung (mali) {} kundi { ipakita "empty then"; } // expect: empty then

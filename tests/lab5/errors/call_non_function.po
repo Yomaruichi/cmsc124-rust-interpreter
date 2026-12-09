@@ -1,0 +1,3 @@
+// Only function values can be called.
+itakda name = "Juan";
+name(); // expect runtime error: Can only call functions.

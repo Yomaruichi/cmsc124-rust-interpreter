@@ -5,6 +5,7 @@ pub struct Parser {
     tokens: Vec<Token>,
     program: Program,
     current: usize,
+    in_function: bool,
     pub had_error: bool,
 }
 
@@ -12,7 +13,7 @@ pub struct ParseError;
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Parser { tokens, program: Program { statements: Vec::new() }, current: 0, had_error: false }
+        Parser { tokens, program: Program { statements: Vec::new() }, current: 0, in_function: false, had_error: false }
     }
 
     // ---- six helpers, token-level equivalents of the scanner's ----
@@ -146,7 +147,32 @@ impl Parser {
             let right = self.unary()?; // recursive, so !!x and --5 work
             return Ok(Expr::Unary { operator, right: Box::new(right) });
         }
-        self.primary()
+        self.call()
+    }
+
+    // Calls bind more tightly than unary operators and can be chained.
+    fn call(&mut self) -> Result<Expr, ParseError> {
+        let mut expr = self.primary()?;
+
+        while self.match_token(&[TokenType::LPAREN]) {
+            let mut arguments = Vec::new();
+
+            if !self.check(&TokenType::RPAREN) {
+                loop {
+                    arguments.push(self.expression()?);
+
+                    if !self.match_token(&[TokenType::COMMA]) {
+                        break;
+                    }
+                }
+            }
+
+            let paren = self.consume(TokenType::RPAREN, "Expect ')' after arguments.")?.clone();
+
+            expr = Expr::Call { callee: Box::new(expr), paren, arguments };
+        }
+
+        Ok(expr)
     }
 
     // program → statement* EOF
@@ -165,16 +191,36 @@ impl Parser {
     }
 
     fn declaration(&mut self) -> Result<Stmt, ParseError> {
-        if self.match_token(&[TokenType::LCURLY]) {
-            let mut statements = Vec::new();
-            while !self.is_at_end() && !self.check(&TokenType::RCURLY) {
-                match self.declaration() {
-                    Ok(statement) => statements.push(statement),
-                    Err(_) => self.synchronize(true),
-                }
+        if self.match_token(&[TokenType::IBALIK]) {
+            if !self.in_function {
+                return Err(self.error("Cannot return outside a function."));
             }
-            self.consume(TokenType::RCURLY, "Expect '}' after block.")?;
-            return Ok(Stmt::Block(statements));
+
+            let value = if self.check(&TokenType::SEMICOLON) {
+                None
+            } else {
+                Some(self.expression()?)
+            };
+
+            self.consume(TokenType::SEMICOLON, "Expect ';' after return value.")?;
+
+            return Ok(Stmt::Return(value));
+        }
+
+        if self.match_token(&[TokenType::GAWA]) {
+            return self.function_declaration();
+        }
+
+        if self.match_token(&[TokenType::KUNG]) {
+            return self.if_statement();
+        }
+
+        if self.match_token(&[TokenType::HABANG]) {
+            return self.while_statement();
+        }
+
+        if self.match_token(&[TokenType::LCURLY]) {
+            return Ok(Stmt::Block(self.block()?));
         }
 
         if self.match_token(&[TokenType::ITAKDA]) {
@@ -199,6 +245,85 @@ impl Parser {
         }
     }
 
+    // The opening brace has already been consumed by the caller.
+    fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
+        let mut statements = Vec::new();
+
+        while !self.is_at_end() && !self.check(&TokenType::RCURLY) {
+            match self.declaration() {
+                Ok(statement) => statements.push(statement),
+                Err(_) => self.synchronize(true),
+            }
+        }
+
+        self.consume(TokenType::RCURLY, "Expect '}' after block.")?;
+
+        Ok(statements)
+    }
+
+    fn function_declaration(&mut self) -> Result<Stmt, ParseError> {
+        let name = self.consume(TokenType::IDENTIFIER, "Expect function name.")?.clone();
+        self.consume(TokenType::LPAREN, "Expect '(' after function name.")?;
+        let mut parameters: Vec<Token> = Vec::new();
+
+        if !self.check(&TokenType::RPAREN) {
+            loop {
+                let parameter = self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?.clone();
+
+                if parameters.iter().any(|existing| existing.lexeme == parameter.lexeme) {
+                    return Err(self.error("Duplicate parameter name."));
+                }
+
+                parameters.push(parameter);
+
+                if !self.match_token(&[TokenType::COMMA]) {
+                    break;
+                }
+            }
+        }
+
+        self.consume(TokenType::RPAREN, "Expect ')' after parameters.")?;
+        self.consume(TokenType::LCURLY, "Expect '{' before function body.")?;
+        let previous = self.in_function;
+
+        self.in_function = true;
+
+        // Restore parser context even when a function body is malformed.
+        let result = self.block();
+
+        self.in_function = previous;
+
+        let body = result?;
+
+        Ok(Stmt::Function { name, parameters, body })
+    }
+
+    // Parse the inner branch first so kundi belongs to the nearest unmatched kung.
+    fn if_statement(&mut self) -> Result<Stmt, ParseError> {
+        self.consume(TokenType::LPAREN, "Expect '(' after 'kung'.")?;
+        let condition = self.expression()?;
+        self.consume(TokenType::RPAREN, "Expect ')' after condition.")?;
+        let then_branch = Box::new(self.declaration()?);
+
+        let else_branch = if self.match_token(&[TokenType::KUNDI]) {
+            Some(Box::new(self.declaration()?))
+        } else {
+            None
+        };
+
+        Ok(Stmt::If { condition, then_branch, else_branch })
+    }
+
+    // The condition is stored as a tree so each iteration can evaluate it again.
+    fn while_statement(&mut self) -> Result<Stmt, ParseError> {
+        self.consume(TokenType::LPAREN, "Expect '(' after 'habang'.")?;
+        let condition = self.expression()?;
+        self.consume(TokenType::RPAREN, "Expect ')' after condition.")?;
+        let body = Box::new(self.declaration()?);
+
+        Ok(Stmt::While { condition, body })
+    }
+
     // Keep a block's closing delimiter for its owner; otherwise always make progress.
     fn synchronize(&mut self, in_block: bool) {
         while !self.is_at_end() {
@@ -206,7 +331,9 @@ impl Parser {
                 return;
             }
             if self.check(&TokenType::ITAKDA) || self.check(&TokenType::IPAKITA)
-                || self.check(&TokenType::LCURLY) {
+                || self.check(&TokenType::LCURLY) || self.check(&TokenType::KUNG)
+                || self.check(&TokenType::HABANG) || self.check(&TokenType::GAWA)
+                || self.check(&TokenType::IBALIK) {
                 return;
             }
             if self.advance().token_type == TokenType::SEMICOLON {
