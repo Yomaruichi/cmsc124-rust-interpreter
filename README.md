@@ -274,18 +274,18 @@ In the REPL, a reported error returns control to the prompt so another line can 
 
 ### Scope and bindings
 
-- Redeclaration in the same scope: [allowed or an error]
-- Uninitialized variable holds: [value]
-- Shadowing: [behavior]
-- Undefined name: [static error with exit 65, or runtime error with exit 70]
+- Redeclaration in the same scope: [allowed]
+- Uninitialized variable holds: [wala (prints as `nil`)]
+- Shadowing: [a declaration inside a block hides an outer variable of the same name until the block ends]
+- Undefined name: [or runtime error with exit 70]
 
 ### Control flow and functions
 
 - Logical operators return booleans using the truthiness and short-circuit rules above.
-- Dangling else binds to: [which if]
-- Closure capture of a loop variable: [per iteration, or shared]
-- Function with no return statement produces: [value]
-- Arity mismatch: [message and exit code]
+- Dangling else binds to: [the nearest unmatched `kung]
+- Closure capture of a loop variable: [shared]
+- Function with no return statement produces: [`wala`]
+- Arity mismatch: [`[line N] Runtime error: Expected X arguments but got Y.` with exit 70]
 
 ## Native functions
 
@@ -293,6 +293,7 @@ In the REPL, a reported error returns control to the prompt so another line can 
 | Name | Arguments | Returns | Notes |
 |---|---|---|---|
 | 'chismis()' | 1 variable | string | Debugger feature, inspects and traces variable reference chain (e.g. a -> b) |
+| 'ano(value)' | 1 value | string | Returns the type: `number`, `string`, `boolean`, `nil`, or `function`. |
 
 
 ## Errors and diagnostics
@@ -348,13 +349,66 @@ python3 run_tests.py tests/lab1
 ## Sample code
 
 ```
-[a short program]
+// variables and block scope
+itakda pangalan = "labas";
+{
+    itakda pangalan = "loob";
+    ipakita pangalan;
+}
+ipakita pangalan;
+
+// loop and conditional
+itakda bilang = 0;
+habang (bilang < 3) {
+    kung (bilang % 2 == 0) ipakita bilang + " ay even";
+    kundi ipakita bilang + " ay odd";
+    bilang = bilang + 1;
+}
+
+// function with a condition when to stop
+gawa gumawaNgBilang() {
+    itakda n = 0;
+    gawa susunod() {
+        n = n + 1;
+        ibalik n;
+    }
+    ibalik susunod;
+}
+itakda tala = gumawaNgBilang();
+ipakita tala();
+ipakita tala();
+
+// native functions
+itakda a = 5;
+itakda b = 10;
+itakda c = a + b * 2;
+ipakita ano(c);
+ipakita tsismis(c);
 ```
 
 Output:
 
 ```
-[its output]
+// variables and block scope
+loob
+labas
+
+// loop and conditional
+0 ay even
+1 ay odd
+2 ay even
+
+// function with a condition when to stop
+1
+2
+
+// native functions
+number
+c = 25
+Type: number
+Last write line: 33
+Expression: (+ a (* b 2.0))
+Dependencies: a, b
 ```
 
 ## Design rationale
@@ -383,3 +437,5 @@ Output:
 | Lab 1 | Initial lexical grammar: single- and two-character operators, single-line strings with `\n` `\"` `\\` escapes, integer and decimal literals, identifiers, 22 Tagalog keywords, `//` and nested `/* */` comments, `--tokenize` flag and REPL. |
 | Lab 2 | Expression grammar with seven precedence levels (`okaya`, `at`, equality, comparison, `+ -`, `* / %`, unary), all left-associative. Added the `%` operator, unary `!` and `-` (chainable), and parenthesized grouping. Literals are numbers, strings, `totoo`, `mali`, `wala`. A program is a sequence of expressions, each ending in `;`. Added the `--parse` flag, which prints each expression as a prefix tree, e.g. `(+ 2.0 (* 3.0 4.0))`; the REPL now prints parses. Syntax errors report line and expectation on stderr, exit 65, and recover at the next `;`. |
 | Lab 3 | Added tree-walk expression evaluation using the runtime `Value` enum, numeric arithmetic with type checks, string concatenation, numeric comparisons, strict equality, truthiness, and short-circuit logical operators. Added `--eval`, the REPL now prints computed values and returns to the prompt after reported errors. Runtime failures report line numbers on stderr and exit 70 in file mode. Expanded inline evaluator tests and fixed malformed decimal scanning that could cause a Rust panic. |
+| Lab 4 | Added statements and state: `ipakita`, variables with `itakda`, right-associative assignment `=`, and blocks with nested scopes and shadowing. Running `./run <file>` executes a program, printing only through `ipakita`. Added runtime errors for undefined variables and syntax error recovery inside blocks|
+| Lab 5 | Added `kung`/`kundi`, `habang`, function declarations with `gawa`, calls, `ibalik`, closures, and functions as values. Added the native functions `ano()` and `tsismis()`|
