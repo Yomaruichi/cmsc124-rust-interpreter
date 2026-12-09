@@ -1,0 +1,11 @@
+// ibalik leaves the function even from inside a kung or habang.
+gawa firstOver(limit) {
+    itakda n = 0;
+    habang (totoo) {
+        n = n + 1;
+        kung (n > limit) { ibalik n; }
+    }
+    ipakita "never";
+}
+ipakita firstOver(3); // expect: 4
+ipakita "after"; // expect: after

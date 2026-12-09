@@ -1,0 +1,8 @@
+// Conditions can combine comparisons with at, okaya and !.
+itakda age = 20;
+kung (age >= 18 at age < 60) ipakita "adult"; // expect: adult
+kung (age < 13 okaya age > 19) ipakita "not a teen"; // expect: not a teen
+kung (!(age == 20)) ipakita "wrong"; kundi ipakita "negated"; // expect: negated
+// The right side is skipped when the left side already decides the result.
+kung (mali at 1 / 0) ipakita "wrong"; kundi ipakita "and skipped"; // expect: and skipped
+kung (totoo okaya 1 / 0) ipakita "or skipped"; // expect: or skipped

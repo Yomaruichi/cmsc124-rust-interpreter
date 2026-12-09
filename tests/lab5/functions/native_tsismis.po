@@ -1,0 +1,9 @@
+// The tsismis native reports where a variable's value came from.
+itakda a = 2;
+itakda b = 3;
+itakda c = a + b;
+ipakita tsismis(c); // expect: c = 5
+// expect: Type: number
+// expect: Last write line: 4
+// expect: Expression: (+ a b)
+// expect: Dependencies: a, b

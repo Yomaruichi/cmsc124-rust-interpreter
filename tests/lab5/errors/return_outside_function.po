@@ -1,0 +1,3 @@
+// A top-level ibalik is rejected before any output.
+ipakita "never";
+ibalik 1; // expect error: Cannot return outside a function.

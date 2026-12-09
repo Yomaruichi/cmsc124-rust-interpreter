@@ -1,0 +1,2 @@
+// The opening parenthesis is required after habang.
+habang mali ipakita "never"; // expect error: Expect '(' after 'habang'.

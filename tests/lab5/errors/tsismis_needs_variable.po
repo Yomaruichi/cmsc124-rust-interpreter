@@ -1,0 +1,2 @@
+// The tsismis native rejects an argument that is not a variable.
+tsismis(1 + 2); // expect runtime error: tsismis() expects a variable name.

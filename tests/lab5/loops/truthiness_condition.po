@@ -1,0 +1,9 @@
+// just a loop that prints every iteration the value inside it
+itakda left = 3;
+habang (left) {
+    ipakita left; // expect: 3
+    // expect: 2
+    // expect: 1
+    left = left - 1;
+}
+ipakita "stopped"; // expect: stopped

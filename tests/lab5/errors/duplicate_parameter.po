@@ -1,0 +1,2 @@
+// Parameter names must be unique.
+gawa twice(a, a) { ibalik a; } // expect error: Duplicate parameter name.

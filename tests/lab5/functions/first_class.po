@@ -1,0 +1,7 @@
+// Functions can be passed as arguments and stored in variables.
+gawa twice(f, value) { ibalik f(f(value)); }
+gawa double(n) { ibalik n * 2; }
+ipakita twice(double, 5); // expect: 20
+itakda alias = double;
+ipakita alias(7); // expect: 14
+ipakita alias == double; // expect: true

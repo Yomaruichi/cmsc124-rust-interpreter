@@ -1,0 +1,5 @@
+// A function without a returned value produces nil.
+gawa nothing() {}
+gawa bare() { ibalik; }
+ipakita nothing(); // expect: nil
+ipakita bare(); // expect: nil
